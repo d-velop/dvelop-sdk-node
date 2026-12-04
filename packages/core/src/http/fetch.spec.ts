@@ -73,11 +73,11 @@ describe("dvelopFetch", () => {
       expect(headers["traceparent"]).toBe("00-traceid-spanid-01");
     });
 
-    it("should set traceparent to empty string when no traceContext provided", async () => {
+    it("should not set a traceparent header when no traceContext provided", async () => {
       await dvelopFetch({}, "/path", {});
       expect(mockBuildTraceparentHeader).not.toHaveBeenCalled();
       const headers = mockFetch.mock.calls[0][1].headers as Record<string, string>;
-      expect(headers["traceparent"]).toBe("");
+      expect(Object.keys(headers).map(name => name.toLowerCase())).not.toContain("traceparent");
     });
   });
 

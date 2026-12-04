@@ -13,15 +13,18 @@ export async function dvelopFetch<T>(
   options?: DvelopOptions<T>
 ): Promise<T | Response> {
 
-  const defaultInit: Partial<RequestInit> = {
-    headers: {
-      "Content-Type": "application/json",
-      "Accept": "application/hal+json, application/json",
-      "Authorization": `Bearer ${context.authSessionId}`,
-      "x-dv-request-id": context.requestId ?? generateRequestId(),
-      "traceparent": context.traceContext ? buildTraceparentHeader(context.traceContext) : ""
-    }
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "Accept": "application/hal+json, application/json",
+    "Authorization": `Bearer ${context.authSessionId}`,
+    "x-dv-request-id": context.requestId ?? generateRequestId()
   };
+  // Without a traceContext no traceparent is sent. An empty header would not be replaced by an instrumentation of
+  // fetch (e.g. OpenTelemetry undici), which appends its own, so the receiver gets two traceparent headers.
+  if (context.traceContext) {
+    headers["traceparent"] = buildTraceparentHeader(context.traceContext);
+  }
+  const defaultInit: Partial<RequestInit> = { headers };
 
   const finalInit = deepMergeObjects<Partial<RequestInit>>(defaultInit, init, options?.initOverwrite ?? {});
   const response = await fetch(`${context.systemBaseUri}${path}`, finalInit);
